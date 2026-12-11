@@ -154,6 +154,16 @@ html[data-theme="light"] .gear svg *{stroke:#1b1a17}
 .dr-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
 .dr-head h4{margin:0;font-size:12px;letter-spacing:.3em}
 .dr-head em{font-style:normal;font-size:10px;color:var(--faint);letter-spacing:.12em}
+.dr-vol{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(128,128,128,.07)}
+.vol-ico{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+#volRange{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:20px;background:none;outline:none;cursor:pointer}
+#volRange::-webkit-slider-runnable-track{height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--muted) 0 var(--fill,80%),var(--line) var(--fill,80%) 100%)}
+#volRange::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;margin-top:-5px;border-radius:50%;background:var(--text);box-shadow:0 0 0 3px rgba(128,128,128,.14)}
+#volRange::-moz-range-track{height:2px;background:var(--line)}
+#volRange::-moz-range-progress{height:2px;background:var(--muted)}
+#volRange::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--text)}
+#volPct{flex:none;width:22px;text-align:right;font-size:10px;letter-spacing:.06em;color:var(--faint);font-weight:400}
 .dr-row{
   display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;
   border:1px solid transparent;transition:background .2s,border-color .2s;
@@ -802,14 +812,14 @@ html[data-theme="light"] .t3-card{background:linear-gradient(180deg,rgba(251,249
 .t3-q{margin:15px 0 0;font-size:17px;letter-spacing:.07em;line-height:1.65;color:var(--text)}
 .t3-sub{margin:9px 0 20px;font-size:10px;letter-spacing:.16em;color:var(--faint);font-variant-numeric:tabular-nums}
 .t3-in{display:flex;gap:8px;align-items:stretch}
-#t3Input{flex:1;min-width:0;background:rgba(128,128,128,.14);border:1px solid var(--line);border-radius:10px;
+#t3Input,#seekInput{flex:1;min-width:0;background:rgba(128,128,128,.14);border:1px solid var(--line);border-radius:10px;
   padding:12px 13px;font-size:16px;color:var(--text);font-family:inherit;letter-spacing:.04em;outline:none;
   transition:border-color .25s var(--ease),background .25s var(--ease)}
-#t3Input::placeholder{color:var(--faint);font-size:13px;letter-spacing:.08em}
-#t3Input:focus{border-color:var(--line-strong);background:rgba(128,128,128,.2)}
-#t3Send{flex:none;padding:0 17px;border:1px solid var(--line-strong);border-radius:10px;background:none;color:var(--text);
+#t3Input::placeholder,#seekInput::placeholder{color:var(--faint);font-size:13px;letter-spacing:.08em}
+#t3Input:focus,#seekInput:focus{border-color:var(--line-strong);background:rgba(128,128,128,.2)}
+#t3Send,#seekSend{flex:none;padding:0 17px;border:1px solid var(--line-strong);border-radius:10px;background:none;color:var(--text);
   font-family:inherit;font-size:12px;letter-spacing:.2em;text-indent:.2em;cursor:pointer;transition:transform .2s var(--ease)}
-#t3Send:active{transform:scale(.97)}
+#t3Send:active,#seekSend:active{transform:scale(.97)}
 .t3-wait[hidden],.t3-out[hidden],.t3-in[hidden],.t3-close[hidden]{display:none!important}
 .t3-wait{display:flex;align-items:center;gap:8px;padding:14px 2px 6px;font-size:10px;letter-spacing:.24em;color:var(--faint)}
 .t3-wait i{width:3.5px;height:3.5px;border-radius:50%;background:currentColor;animation:t3dot 1.15s ease-in-out infinite}
@@ -830,6 +840,37 @@ html[data-theme="light"] .t3-card{background:linear-gradient(180deg,rgba(251,249
 .t3-close.on{opacity:1}
 .t3-close:active{transform:scale(.985)}
 html.t3-lock .view{overflow:hidden}
+
+/* SECTION: 来寻我吧（表盘空后的回响） */
+#seek{position:fixed;inset:0;z-index:187;display:flex;align-items:center;justify-content:center;padding:22px;
+  background:rgba(2,2,3,.76);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+  opacity:0;visibility:hidden;transition:opacity .38s var(--ease),visibility .38s var(--ease)}
+#seek.open{opacity:1;visibility:visible}
+html[data-theme="light"] #seek{background:rgba(222,216,204,.82)}
+#seek .t3-card{position:relative;overflow:hidden}
+#seek .t3-card::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--line-strong),transparent);opacity:.8}
+#seek.open .t3-card{transform:none}
+.sk-say{min-height:34px;margin:16px 0 18px;font-size:17px;letter-spacing:.12em;line-height:1.9;color:var(--text)}
+.sk-say .t3-caret{height:.9em}
+.sk-hint{margin:2px 0 0;font-size:9.5px;letter-spacing:.2em;color:var(--faint)}
+.sk-layer{position:fixed;inset:0;z-index:195;pointer-events:none;overflow:hidden}
+.sk-piece{
+  border:0!important;
+  filter:brightness(1.12);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55), 0 0 18px rgba(255,255,255,.10)!important;
+  animation:skFly .92s cubic-bezier(.22,.61,.36,1) forwards}
+html[data-theme="light"] .sk-piece{
+  filter:brightness(1.02);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)!important}
+#seek.sk-clear{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.sk-flash{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;
+  background:radial-gradient(58% 38% at 50% 46%,rgba(255,255,255,.55),transparent 72%);
+  animation:skFlash .4s ease-out forwards}
+@keyframes skFlash{0%{opacity:0}14%{opacity:.9}100%{opacity:0}}
+@keyframes skFly{
+  0%{transform:translate3d(0,0,0) rotate(0);opacity:1}
+  100%{transform:translate3d(var(--dx),var(--dy),0) rotate(var(--rz));opacity:0}}
 </style>
 </head>
 <body data-fx="full">
@@ -895,6 +936,11 @@ html.t3-lock .view{overflow:hidden}
 <!-- SECTION: drawer markup -->
 <div id="drawer" role="dialog" aria-label="快捷切歌">
   <div class="dr-head"><h4>BGM 插槽</h4><em>4 SLOTS</em></div>
+  <div class="dr-vol">
+    <svg class="vol-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
+    <input id="volRange" type="range" min="0" max="100" step="1" value="80" aria-label="音量">
+    <b id="volPct" class="mono">80</b>
+  </div>
   <div id="drawerList"></div>
   <p class="dr-hint">点按切歌。</p>
 </div>
@@ -999,6 +1045,22 @@ html.t3-lock .view{overflow:hidden}
     <span class="gate-s">TAP&nbsp;TO&nbsp;BEGIN</span>
   </button>
   <button class="gate-mute" id="gateMute" type="button">无&nbsp;声&nbsp;进&nbsp;入</button>
+</div>
+
+
+<!-- SECTION: 来寻我吧 -->
+<div id="seek" role="dialog" aria-modal="true" aria-label="来寻我吧">
+  <div class="t3-card" id="seekCard">
+    <div class="t3-tag">EMPTY&nbsp;DIAL&nbsp;·&nbsp;表盘修好以后</div>
+    <div class="sk-say" id="seekSay"></div>
+    <div class="t3-in" id="seekIn" hidden>
+      <input id="seekInput" type="text" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="你要回答什么">
+      <button id="seekSend" type="button">应&nbsp;声</button>
+    </div>
+    <div class="t3-wait" id="seekWait" hidden>
+      <i></i><i></i><i></i><span>正在输入中</span>
+    </div>
+  </div>
 </div>
 
 <!-- SECTION: 三小时前的回声（彩蛋） -->
@@ -1264,7 +1326,7 @@ const store = {
   write(o){ try{ lsSet(KEY, JSON.stringify(o)); }catch(e){} }
 };
 const saved = store.read();
-const prefs = Object.assign({ theme:'dark', fx:'full', numerals:'roman', secHand:true, tickSound:true, vibe:true }, saved.prefs||{});
+const prefs = Object.assign({ theme:'dark', fx:'full', numerals:'roman', secHand:true, tickSound:true, vibe:true, volume:80 }, saved.prefs||{});
 let tracks = [
   {name:'爱'},
   {name:'Merry Christmas, Mr. Lawrence'},
@@ -2200,9 +2262,48 @@ function blobSrc(i){
     return url;
   });
 }
+/* 音量：桌面/安卓直接改 audio.volume；iOS 忽略该属性，改用 WebAudio 增益 */
+const volRange = document.getElementById('volRange'), volPct = document.getElementById('volPct');
+let volNative = true, aCtx = null, aGain = null, aSrc = {};
+(function probeVolume(){
+  const t = AUDS[0];
+  if(!t) return;
+  try{ t.volume = 0.5; volNative = Math.abs(t.volume - 0.5) < 0.02; t.volume = 1; }catch(e){ volNative = false; }
+})();
+function volValue(){ return Math.max(0, Math.min(100, prefs.volume | 0)); }
+function ensureGain(){
+  if(aCtx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return false;
+  try{
+    aCtx = new AC();
+    aGain = aCtx.createGain();
+    aGain.gain.value = volValue() / 100;
+    aGain.connect(aCtx.destination);
+    AUDS.forEach(function(a, i){
+      if(!a) return;
+      try{ aSrc[i] = aCtx.createMediaElementSource(a); aSrc[i].connect(aGain); }catch(e){}
+    });
+    return true;
+  }catch(e){ aCtx = null; aGain = null; return false; }
+}
+function applyVolume(){
+  const v = volValue();
+  AUDS.forEach(function(a){ if(a){ try{ a.volume = v / 100; }catch(e){} } });
+  if(!volNative && aGain) aGain.gain.value = v / 100;
+  if(volRange) volRange.style.setProperty('--fill', v + '%');
+  if(volPct) volPct.textContent = v;
+  if(volRange) volRange.value = v;
+}
+function nudgeGain(){
+  if(!volNative && aCtx && aCtx.state === 'suspended'){ aCtx.resume().catch(function(){}); }
+}
+applyVolume();
+
 function playTrack(i){
   const a = AUDS[i];
   if(!a) return;
+  if(!volNative){ ensureGain(); nudgeGain(); }
   const p = a.play();
   if(!p || !p.catch) return;
   p.catch(function(err){
@@ -2263,6 +2364,18 @@ AUDS.forEach(function(a, i){
   });
 });
 
+if(volRange){
+  volRange.addEventListener('input', function(){
+    prefs.volume = parseInt(volRange.value, 10) || 0;
+    applyVolume();
+    nudgeGain();
+  });
+  volRange.addEventListener('change', function(){
+    prefs.volume = parseInt(volRange.value, 10) || 0;
+    applyVolume();
+    try{ persist(); }catch(e){}
+  });
+}
 miniPlay.addEventListener('click', function(){ const a = curAudio(); if(a){ if(a.paused){ playTrack(cur); } else { a.pause(); } } else { toggle(0); } });
 drawerBtn.addEventListener('click', ()=>{
   drawer.classList.toggle('open');
@@ -3120,6 +3233,166 @@ guard(boot);
   document.addEventListener('pointerup', checkRelease, true);
 
   window.__t3 = { open: open, reset: function(){ done = false; armed = true; } };
+})();
+
+
+/* SECTION: 来寻我吧 —— 复原表盘的那一下 */
+(function(){
+  var seek = document.getElementById('seek');
+  if(!seek) return;
+  var card = document.getElementById('seekCard');
+  var say = document.getElementById('seekSay');
+  var inRow = document.getElementById('seekIn');
+  var inp = document.getElementById('seekInput');
+  var sendBtn = document.getElementById('seekSend');
+  var waitBox = document.getElementById('seekWait');
+
+  var busyNow = false, typing = false, answered = false;
+  var timers = [];
+  function later(fn, ms){ var t = setTimeout(fn, ms); timers.push(t); return t; }
+  function clearAll(){ timers.forEach(clearTimeout); timers = []; }
+
+  function typeSay(text, done){
+    typing = true;
+    say.innerHTML = '';
+    var caret = document.createElement('span');
+    caret.className = 't3-caret';
+    say.appendChild(caret);
+    var i = 0;
+    (function step(){
+      if(i >= text.length){
+        typing = false;
+        later(function(){ caret.remove(); if(done) done(); }, 520);
+        return;
+      }
+      var sp = document.createElement('span');
+      sp.textContent = text.charAt(i);
+      if(Math.random() < .3) sp.className = 'fz';
+      say.insertBefore(sp, caret);
+      later(function(){ sp.className = ''; }, 220);
+      i++;
+      later(step, 200 + Math.random() * 120);
+    })();
+  }
+
+  function open(){
+    if(busyNow) return;
+    busyNow = true;
+    /* 先把四阁收起来，露出那块碎着的表盘 */
+    ['vault','chamber','arcane','fate','price','terms'].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.remove('open');
+    });
+    if(typeof closeZoom === 'function'){ try{ closeZoom(); }catch(e){} }
+    seek.classList.add('open');
+    document.documentElement.classList.add('t3-lock');
+    inRow.hidden = true;
+    waitBox.hidden = true;
+    if(window.__unstable){ try{ window.__unstable.beat(); }catch(e){} }
+    typeSay('来寻我吧。', function(){
+      inRow.hidden = false;
+      try{ inp.focus({ preventScroll: true }); }catch(e){ try{ inp.focus(); }catch(e2){} }
+    });
+  }
+
+  function shatter(){
+    var r = card.getBoundingClientRect();
+    var layer = document.createElement('div');
+    layer.className = 'sk-layer';
+    var fl = document.createElement('div');
+    fl.className = 'sk-flash';
+    layer.appendChild(fl);
+    document.body.appendChild(layer);
+    card.style.visibility = 'hidden';
+    var n = 18;
+    for(var i = 0; i < n; i++){
+      var c = card.cloneNode(true);
+      c.removeAttribute('id');
+      c.querySelectorAll('[id]').forEach(function(el){ el.removeAttribute('id'); });
+      c.className = 't3-card sk-piece';
+      c.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width +
+        'px;height:' + r.height + 'px;margin:0;transform-origin:50% 50%;visibility:visible;opacity:1';
+      var p1 = (Math.random()*100).toFixed(1), p2 = (Math.random()*100).toFixed(1);
+      var p3 = (Math.random()*100).toFixed(1), p4 = (Math.random()*100).toFixed(1);
+      var p5 = (Math.random()*100).toFixed(1), p6 = (Math.random()*100).toFixed(1);
+      c.style.clipPath = 'polygon(' + p1 + '% ' + p2 + '%,' + p3 + '% ' + p4 + '%,' + p5 + '% ' + p6 + '%)';
+      var ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 190;
+      c.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      c.style.setProperty('--dy', (Math.sin(ang) * dist + 50).toFixed(1) + 'px');
+      c.style.setProperty('--rz', ((Math.random() - .5) * 46).toFixed(1) + 'deg');
+      c.style.animationDelay = Math.round(Math.random() * 70) + 'ms';
+      layer.appendChild(c);
+    }
+    if(window.__spark){
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      window.__spark(cx, cy, 12);
+      later(function(){ window.__spark(cx - 60, cy + 30, 6); }, 90);
+      later(function(){ window.__spark(cx + 70, cy - 20, 6); }, 160);
+    }
+    try{ click(1); }catch(e){}
+    later(function(){ layer.remove(); }, 1000);
+  }
+
+  function submit(){
+    if(!busyNow || typing || answered) return;
+    answered = true;
+    inRow.hidden = true;
+    waitBox.hidden = false;
+    later(function(){
+      waitBox.hidden = true;
+      typeSay('来寻我吧。', function(){
+        /* 说完：表盘先复原，幕布退开，然后这句话连窗口一起碎掉 */
+        later(function(){
+          if(typeof restoreDial === 'function'){ restoreDial(); }
+          seek.classList.add('sk-clear');
+          later(function(){ shatter(); }, 120);
+          later(function(){
+            seek.classList.remove('open');
+            seek.classList.remove('sk-clear');
+            document.documentElement.classList.remove('t3-lock');
+            card.style.visibility = '';
+            say.innerHTML = '';
+            inRow.hidden = true;
+            waitBox.hidden = true;
+            busyNow = false;
+            answered = false;
+          }, 980);
+        }, 620);
+      });
+    }, 1300 + Math.random() * 700);
+  }
+
+  function skip(){
+    if(!busyNow) return;
+    clearAll();
+    seek.classList.remove('sk-clear');
+    seek.classList.remove('open');
+    document.documentElement.classList.remove('t3-lock');
+    card.style.visibility = '';
+    say.innerHTML = '';
+    inRow.hidden = true;
+    waitBox.hidden = true;
+    busyNow = false;
+    answered = false;
+    if(typeof restoreDial === 'function'){ restoreDial(); }
+  }
+
+  sendBtn.addEventListener('click', submit);
+  inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); submit(); } });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && busyNow) skip(); });
+
+  /* 拦下「复原表盘」原本的点击，先走这段对话 */
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if(!t || !t.closest) return;
+    var b = t.closest('#arcBack');
+    if(!b) return;
+    e.stopPropagation();
+    e.preventDefault();
+    open();
+  }, true);
+
+  window.__seek = { open: open };
 })();
 
 </script>
