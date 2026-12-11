@@ -3108,7 +3108,9 @@ guard(boot);
   function checkRelease(){
     if(openNow) return;
     var d = diffMin();
-    if(Math.abs(d + 180) > 42){ armed = true; return; }
+    /* 容差放宽：往回拨 2.5 小时到 5.5 小时都算"你回到了那个时候"，
+       手抖过头也不会白拨 */
+    if(d > -150 || d < -330){ armed = true; return; }
     if(!armed || done) return;
     armed = false;
     setTimeout(open, 240);
