@@ -599,6 +599,9 @@ html[data-theme="light"] .ch-card{background:linear-gradient(180deg,#fbf9f4,#e9e
 .ch-x:active{transform:scale(.92)}
 .ch-title{margin:11px 0 0;font-size:21px;letter-spacing:.2em;font-weight:600}
 .ch-latin{display:block;margin-top:5px;font-size:7.5px;letter-spacing:.3em;color:var(--faint)}
+.ch-note{margin-top:13px;padding-left:9px;border-left:1px solid var(--accent,rgba(200,180,140,.55));
+  font-family:var(--serif);font-size:12.5px;line-height:1.7;letter-spacing:.12em;color:var(--ink);opacity:.86}
+.ch-note:empty{display:none}
 .ch-body{flex:1;min-height:0;overflow-y:auto;margin-top:12px;padding-top:11px;border-top:1px solid var(--line);
   display:flex;flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch}
 .ch-body img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;
@@ -852,8 +855,14 @@ html[data-theme="light"] #seek{background:rgba(222,216,204,.82)}
   background:linear-gradient(90deg,transparent,var(--line-strong),transparent);opacity:.8}
 #seek.open .t3-card{transform:none}
 .sk-say{min-height:34px;margin:16px 0 18px;font-size:17px;letter-spacing:.12em;line-height:1.9;color:var(--text)}
+.sk-say.is-long{font-size:16px;letter-spacing:.09em;line-height:2;max-width:15em}
+.sk-say .t3-br{display:block;height:0}
 .sk-say .t3-caret{height:.9em}
 .sk-hint{margin:2px 0 0;font-size:9.5px;letter-spacing:.2em;color:var(--faint)}
+.sk-skip{margin:2px 0 0;padding:6px 2px;background:none;border:0;cursor:pointer;align-self:flex-start;
+  font-family:var(--serif);font-size:11.5px;letter-spacing:.22em;color:var(--faint);
+  border-bottom:1px solid transparent;transition:color .3s var(--ease),border-color .3s var(--ease)}
+.sk-skip:hover,.sk-skip:focus-visible{color:var(--ink);border-bottom-color:var(--line-strong);outline:none}
 .sk-layer{position:fixed;inset:0;z-index:195;pointer-events:none;overflow:hidden}
 .sk-piece{
   border:0!important;
@@ -1049,7 +1058,7 @@ html[data-theme="light"] .sk-piece{
 
 
 <!-- SECTION: 来寻我吧 -->
-<div id="seek" role="dialog" aria-modal="true" aria-label="来寻我吧">
+<div id="seek" role="dialog" aria-modal="true" aria-label="表盘的回响">
   <div class="t3-card" id="seekCard">
     <div class="t3-tag">EMPTY&nbsp;DIAL&nbsp;·&nbsp;表盘修好以后</div>
     <div class="sk-say" id="seekSay"></div>
@@ -1057,6 +1066,7 @@ html[data-theme="light"] .sk-piece{
       <input id="seekInput" type="text" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="你要回答什么">
       <button id="seekSend" type="button">应&nbsp;声</button>
     </div>
+    <button class="sk-skip" id="seekSkip" type="button" hidden>不回答</button>
     <div class="t3-wait" id="seekWait" hidden>
       <i></i><i></i><i></i><span>正在输入中</span>
     </div>
@@ -1267,6 +1277,7 @@ html[data-theme="light"] .sk-piece{
     </div>
     <h3 class="ch-title" id="chTitle">话术</h3>
     <span class="ch-latin" id="chLatin">SPEECH</span>
+    <div class="ch-note" id="chNote">懒的截</div>
     <div class="ch-body" id="chShots01">
       <img src="speech-01.jpg" alt="话术台词 01" loading="lazy">
       <img src="speech-02.jpg" alt="话术台词 02" loading="lazy">
@@ -2016,11 +2027,11 @@ const deck = document.getElementById('deck');
 
 /* 四阁数据：点卡开弹窗，弹窗里放素材，右下角可跳完整版 */
 const CH_DATA = {
-  '01':{ cn:'话术', la:'SPEECH',   cnt:'6 张 · 点图放大', shots:1,
+  '01':{ cn:'话术', la:'SPEECH',   cnt:'6 张 · 点图放大', shots:1, note:'懒的截',
          more:'https://www.kdocs.cn/l/co0Q4V6SIzet' },
-  '02':{ cn:'板评', la:'REVIEW',   cnt:'4 张 · 点图放大', shots:2,
+  '02':{ cn:'板评', la:'REVIEW',   cnt:'4 张 · 点图放大', shots:2, note:'不常要',
          more:'https://www.kdocs.cn/l/co0Q4V6SIzet' },
-  '03':{ cn:'卡类', la:'CARDS',    cnt:'1 张 · 点图放大', shots:3,
+  '03':{ cn:'卡类', la:'CARDS',    cnt:'1 张 · 点图放大', shots:3, note:'承蒙厚爱',
          more:'https://www.kdocs.cn/l/cgb9LjxpPYdN' },
   '04':{ cn:'头牌', la:'FEATURED', cnt:'1 张 · 点图放大', shots:4,
          more:'https://www.kdocs.cn/l/cf1yGHPFS1Bd' }
@@ -2061,6 +2072,7 @@ function openChamber(no){
   document.getElementById('chTitle').textContent = d.cn;
   document.getElementById('chLatin').textContent = d.la;
   document.getElementById('chCount').textContent = d.cnt;
+  var nt = document.getElementById('chNote'); if(nt) nt.textContent = d.note || '';
   chSets.forEach(function(el, i){
     el.hidden = (i + 1 !== d.shots);
     if(!el.hidden) el.scrollTop = 0;
@@ -3252,8 +3264,13 @@ guard(boot);
   function later(fn, ms){ var t = setTimeout(fn, ms); timers.push(t); return t; }
   function clearAll(){ timers.forEach(clearTimeout); timers = []; }
 
+  var LINE_SEEK = '走到这一步，说不想来反倒成了矛盾。';
+  var LINE_AGAIN = '来寻我吧？';
+  var skipBtn = document.getElementById('seekSkip');
+
   function typeSay(text, done){
     typing = true;
+    say.classList.toggle('is-long', (text || '').length > 14);
     say.innerHTML = '';
     var caret = document.createElement('span');
     caret.className = 't3-caret';
@@ -3269,9 +3286,15 @@ guard(boot);
       sp.textContent = text.charAt(i);
       if(Math.random() < .3) sp.className = 'fz';
       say.insertBefore(sp, caret);
+      /* 长句在逗号处换行，读起来更稳 */
+      if(text.length > 14 && (text.charAt(i) === '，' || text.charAt(i) === '、')){
+        var br = document.createElement('span');
+        br.className = 't3-br';
+        say.insertBefore(br, caret);
+      }
       later(function(){ sp.className = ''; }, 220);
       i++;
-      later(step, 200 + Math.random() * 120);
+      later(step, (text.length > 14 ? 132 : 200) + Math.random() * (text.length > 14 ? 76 : 120));
     })();
   }
 
@@ -3289,8 +3312,9 @@ guard(boot);
     inRow.hidden = true;
     waitBox.hidden = true;
     if(window.__unstable){ try{ window.__unstable.beat(); }catch(e){} }
-    typeSay('来寻我吧。', function(){
+    typeSay(LINE_SEEK, function(){
       inRow.hidden = false;
+      if(skipBtn) skipBtn.hidden = false;
       try{ inp.focus({ preventScroll: true }); }catch(e){ try{ inp.focus(); }catch(e2){} }
     });
   }
@@ -3333,14 +3357,13 @@ guard(boot);
     later(function(){ layer.remove(); }, 1000);
   }
 
-  function submit(){
-    if(!busyNow || typing || answered) return;
-    answered = true;
+  function finish(){
     inRow.hidden = true;
+    if(skipBtn) skipBtn.hidden = true;
     waitBox.hidden = false;
     later(function(){
       waitBox.hidden = true;
-      typeSay('来寻我吧。', function(){
+      typeSay(LINE_AGAIN, function(){
         /* 说完：表盘先复原，幕布退开，然后这句话连窗口一起碎掉 */
         later(function(){
           if(typeof restoreDial === 'function'){ restoreDial(); }
@@ -3353,6 +3376,7 @@ guard(boot);
             card.style.visibility = '';
             say.innerHTML = '';
             inRow.hidden = true;
+            if(skipBtn) skipBtn.hidden = true;
             waitBox.hidden = true;
             busyNow = false;
             answered = false;
@@ -3360,6 +3384,20 @@ guard(boot);
         }, 620);
       });
     }, 1300 + Math.random() * 700);
+  }
+
+  function submit(){
+    if(!busyNow || typing || answered) return;
+    answered = true;
+    finish();
+  }
+
+  /* 不回答：跳过输入，直接到那句问话 */
+  function refuse(){
+    if(!busyNow || typing || answered) return;
+    answered = true;
+    inp.value = '';
+    finish();
   }
 
   function skip(){
@@ -3378,6 +3416,7 @@ guard(boot);
   }
 
   sendBtn.addEventListener('click', submit);
+  if(skipBtn) skipBtn.addEventListener('click', refuse);
   inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); submit(); } });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && busyNow) skip(); });
 
