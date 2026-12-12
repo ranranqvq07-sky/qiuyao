@@ -370,12 +370,7 @@ body[data-fx="low"] .stage-grain{display:none}
 .gate-note{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 .gate-t{margin-top:6px;font-size:14px;letter-spacing:.42em;text-indent:.42em}
 .gate-s{font-size:8.5px;letter-spacing:.36em;color:var(--faint);text-indent:.36em}
-.gate-p{margin-top:2px;font-size:8px;letter-spacing:.26em;color:var(--faint);text-indent:.26em;
-  transition:opacity .4s var(--ease),color .4s var(--ease)}
-.gate-p.ok{color:var(--muted);letter-spacing:.3em;text-indent:.3em}
-.gate-tap.gate-wait{cursor:progress}
-.gate-tap.gate-wait .gate-ring{animation-duration:1.8s;opacity:.4}
-.gate-tap.gate-wait .gate-t,.gate-tap.gate-wait .gate-note{opacity:.5}
+
 html[data-theme="light"] #gate{background:radial-gradient(120% 90% at 50% 45%,rgba(238,234,225,.9),rgba(228,224,214,.98))}
 
 /* SECTION: 点击碎屑 */
@@ -1079,7 +1074,6 @@ html[data-theme="light"] .sk-piece{
     </svg>
     <span class="gate-t">轻触开启</span>
     <span class="gate-s">TAP&nbsp;TO&nbsp;BEGIN</span>
-    <span class="gate-p" id="gateP">LOADING&nbsp;·&nbsp;0%</span>
   </button>
 </div>
 
@@ -2846,7 +2840,7 @@ applyEdits();
   const gate = document.getElementById('gate');
   const tap = document.getElementById('gateTap');
   if(!gate) return;
-  let opened = false, armed = false, ready = false, queued = false;
+  let opened = false, armed = false;
   function show(){
     if(armed) return; armed = true;
     gate.classList.add('on');
@@ -2859,78 +2853,7 @@ applyEdits();
     setTimeout(function(){ gate.style.display = 'none'; }, 760);
     if(play){ try { toggle(0); } catch(e){} }
   }
-  /* 先把第一首要放的音乐加载到位，再允许进入 */
-  (function waitAudio(){
-    const pEl = document.getElementById('gateP');
-    const a0 = (typeof AUDS !== 'undefined' && AUDS[0]) ? AUDS[0] : null;
-    let done = false, lastPct = -1;
-    ready = false;
-    if(tap){ tap.classList.add('gate-wait'); tap.setAttribute('aria-disabled', 'true'); }
-    function paint(p){
-      if(!pEl || done) return;
-      const n = Math.max(0, Math.min(100, Math.round(p)));
-      if(n === lastPct) return;
-      lastPct = n;
-      pEl.textContent = 'LOADING · ' + n + '%';
-    }
-    function finish(hint){
-      if(done) return;
-      done = true;
-      ready = true;
-      if(tap){ tap.classList.remove('gate-wait'); tap.removeAttribute('aria-disabled'); }
-      if(pEl){
-        pEl.textContent = hint || 'READY · 可以开始';
-        pEl.classList.add('ok');
-      }
-      preloadRest();
-      if(queued){ queued = false; try{ close(true); }catch(e){} }
-    }
-    function preloadRest(){
-      /* 其余三首等进来之后再慢慢下，不抢第一首的带宽 */
-      if(typeof AUDS === 'undefined') return;
-      AUDS.forEach(function(a, i){
-        if(!a || i === 0) return;
-        setTimeout(function(){
-          try{ a.preload = 'auto'; a.load(); }catch(e){}
-        }, 1500 + i * 1200);
-      });
-    }
-    if(!a0){ paint(100); finish(); return; }
-    try{ a0.preload = 'auto'; a0.load(); }catch(e){}
-
-    function pct(){
-      try{
-        if(!a0.buffered.length || !a0.duration) return 0;
-        return a0.buffered.end(a0.buffered.length - 1) / a0.duration * 100;
-      }catch(e){ return 0; }
-    }
-    a0.addEventListener('progress', function(){ paint(pct()); });
-    a0.addEventListener('loadedmetadata', function(){ paint(pct()); });
-    a0.addEventListener('canplay', function(){ paint(Math.max(pct(), 30)); });
-    a0.addEventListener('canplaythrough', function(){ paint(pct()); if(pct() >= 40) finish(); });
-    a0.addEventListener('error', function(){ finish('音频加载失败 · 仍可进入'); });
-    /* 轮询兜底：不同浏览器对 canplaythrough 的触发很不一样，这里按缓冲进度自己判 */
-    const watch = setInterval(function(){
-      const p = pct();
-      paint(p);
-      if(p >= 40){ clearInterval(watch); finish(); }
-      if(done) clearInterval(watch);
-    }, 300);
-    /* 保险：网络慢也不让浮层卡住 */
-    setTimeout(function(){ if(!done) finish('仍可进入 · 音乐边下边放'); }, 9000);
-    setTimeout(function(){ paint(pct()); }, 400);
-  })();
-
-  if(tap) tap.addEventListener('click', function(){
-    /* 还没载完就先记下这一下，载完自动进 */
-    if(!ready){
-      queued = true;
-      const pEl = document.getElementById('gateP');
-      if(pEl) pEl.textContent = '正在载入 · 载完即进';
-      return;
-    }
-    close(true);
-  });
+  if(tap) tap.addEventListener('click', function(){ close(true); });
   document.addEventListener('app-ready', function(){ setTimeout(show, 300); });
   setTimeout(show, 6000);
 })();
@@ -3019,7 +2942,25 @@ guard(boot);
     if(su && urls.indexOf(su) < 0) urls.push(su);
   }
 
-  var total = urls.length, done = 0;
+  /* 第一首音乐也算进加载进度，等它下到能连贯播放再放行 */
+  var aFirst = (typeof AUDS !== 'undefined' && AUDS[0]) ? AUDS[0] : null;
+  var audioCounted = false;
+  if(aFirst){
+    try{ aFirst.preload = 'auto'; aFirst.load(); }catch(e){}
+    var markAudio = function(){
+      if(audioCounted) return;
+      audioCounted = true;
+      tick();
+    };
+    aFirst.addEventListener('canplaythrough', markAudio);
+    aFirst.addEventListener('canplay', markAudio);
+    aFirst.addEventListener('loadeddata', markAudio);
+    aFirst.addEventListener('error', markAudio);
+    /* 慢网兜底：最多等 8 秒，超时也算加载完，不把人卡在启动页 */
+    setTimeout(markAudio, 8000);
+  }
+
+  var total = urls.length + (aFirst ? 1 : 0), done = 0;
   var shown = 0, target = 0, finishing = false, hidden = false;
   var t0 = window.__bootStart || Date.now();
 
